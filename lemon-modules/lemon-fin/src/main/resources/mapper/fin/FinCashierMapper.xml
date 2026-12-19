@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lemon.erp.modules.fin.mapper.FinCashierMapper">
+
+    <sql id="statusFilter">
+        <choose>
+            <when test="posted">AND v.status = 'POSTED'</when>
+            <otherwise>AND v.status IN ('DRAFT', 'APPROVING', 'AUDITED', 'POSTED')</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 资金账户的入账科目，有启用日期的只取启用日期当天及以后的凭证 -->
+    <sql id="scopeFilter">
+        AND (<foreach collection="scopes" item="s" separator=" OR ">(e.account_id = #{s.accountId}<if test="s.from != null"> AND v.voucher_date &gt;= #{s.from}</if>)</foreach>)
+    </sql>
+
+    <!-- 没有启用日期的账户计入科目期初余额 -->
+    <sql id="openingUnion">
+        <if test="openingIds != null and !openingIds.isEmpty()">
+            UNION ALL
+            SELECT o.account_id, o.debit - o.credit FROM fin_account_opening o
+            WHERE o.account_id IN <foreach collection="openingIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        </if>
+    </sql>
+
+    <select id="sumBefore" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(t.amount), 0) FROM (
+            SELECT e.account_id, e.debit - e.credit AS amount
+            FROM fin_voucher_entry e
+            JOIN fin_voucher v ON v.id = e.voucher_id
+            WHERE v.voucher_date &lt; #{date} <include refid="statusFilter"/> <include refid="scopeFilter"/>
+            <include refid="openingUnion"/>
+        ) t
+    </select>
+
+    <select id="selectJournal" resultType="com.lemon.erp.modules.fin.dto.CashierViews$JournalEntry">
+        SELECT e.id AS "entryId", v.voucher_date AS "entryDate", v.id AS "voucherId", v.voucher_no AS "voucherNo", v.status AS "voucherStatus",
+               v.source_type AS "sourceType", v.source_no AS "sourceNo", e.summary AS "summary", a.id AS "accountId", a.code AS "accountCode", a.name AS "accountName",
+               e.debit AS "debit", e.credit AS "credit"
+        FROM fin_voucher_entry e
+        JOIN fin_voucher v ON v.id = e.voucher_id
+        JOIN fin_account a ON a.id = e.account_id
+        WHERE v.voucher_date &gt;= #{begin} AND v.voucher_date &lt;= #{end} <include refid="statusFilter"/> <include refid="scopeFilter"/>
+        ORDER BY v.voucher_date, v.period, v.voucher_seq, e.seq
+    </select>
+
+    <select id="selectVoucherLines" resultType="com.lemon.erp.modules.fin.dto.CashierViews$VoucherLine">
+        SELECT e.voucher_id AS "voucherId", e.id AS "entryId", a.name AS "accountName", e.debit AS "debit", e.credit AS "credit"
+        FROM fin_voucher_entry e
+        JOIN fin_account a ON a.id = e.account_id
+        WHERE e.voucher_id IN <foreach collection="voucherIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY e.voucher_id, e.seq, e.id
+    </select>
+
+    <select id="sumByAccount" resultType="com.lemon.erp.modules.fin.dto.CashierViews$AccountTotal">
+        SELECT e.account_id AS "accountId", SUM(e.debit) AS "debit", SUM(e.credit) AS "credit",
+               SUM(CASE WHEN e.debit &lt;&gt; 0 THEN 1 ELSE 0 END) AS "inCount",
+               SUM(CASE WHEN e.credit &lt;&gt; 0 THEN 1 ELSE 0 END) AS "outCount"
+        FROM fin_voucher_entry e
+        JOIN fin_voucher v ON v.id = e.voucher_id
+        WHERE v.voucher_date &gt;= #{begin} AND v.voucher_date &lt;= #{end} <include refid="statusFilter"/> <include refid="scopeFilter"/>
+        GROUP BY e.account_id
+    </select>
+
+    <select id="balanceBefore" resultType="com.lemon.erp.modules.fin.dto.CashierViews$AccountTotal">
+        SELECT t.account_id AS "accountId", SUM(t.amount) AS "balance" FROM (
+            SELECT e.account_id, e.debit - e.credit AS amount
+            FROM fin_voucher_entry e
+            JOIN fin_voucher v ON v.id = e.voucher_id
+            WHERE v.voucher_date &lt; #{date} <include refid="statusFilter"/> <include refid="scopeFilter"/>
+            <include refid="openingUnion"/>
+        ) t
+        GROUP BY t.account_id
+    </select>
+
+    <select id="selectUnvouchered" resultType="com.lemon.erp.modules.fin.dto.CashierViews$KindTotal">
+        SELECT kind AS "kind", COUNT(*) AS "count", COALESCE(SUM(amount), 0) AS "amount"
+        FROM fin_settlement
+        WHERE voucher_id IS NULL AND status = 'APPROVED'
+        GROUP BY kind
+    </select>
+
+    <select id="sumUnvoucheredByAccount" resultType="com.lemon.erp.modules.fin.dto.CashierViews$AccountTotal">
+        SELECT account_id AS "accountId", COUNT(*) AS "inCount",
+               COALESCE(SUM(CASE WHEN kind = 'RECEIPT' THEN amount ELSE -amount END), 0) AS "balance"
+        FROM fin_settlement
+        WHERE voucher_id IS NULL AND status = 'APPROVED' AND settle_date &lt;= #{end}
+        GROUP BY account_id
+    </select>
+
+</mapper>
