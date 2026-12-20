@@ -6,6 +6,8 @@
 
 ## 已修改或替换的文件
 
+- 增加通用只读工作台，复用网页端页面，使用独立的静态构建配置和演示数据。源文件位于 `xiaoming-web/demo/` 和 `xiaoming-web/vite.demo.config.js`，工作台截图位于 `docs/brand/dashboard.png`。
+
 - `.dockerignore`
 - `.github/workflows/ci.yml`
 - `.github/workflows/release.yml`

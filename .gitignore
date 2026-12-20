@@ -41,6 +41,7 @@ out/
 ### Frontend ###
 node_modules/
 xiaoming-web/dist/
+xiaoming-web/dist-demo/
 xiaoming-web/.vite/
 
 

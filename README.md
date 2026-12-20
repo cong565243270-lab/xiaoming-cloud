@@ -3,10 +3,23 @@
   <h1>小明云</h1>
   <p><strong>Xiaoming Cloud · 制造企业管理系统</strong></p>
   <p>小明云版本作者：丛小明</p>
+  <p><strong><a href="https://cong565243270-lab.github.io/xiaoming-cloud/">在线体验 ERP 工作台 ↗</a></strong>　免登录 · 只读模式</p>
   <p><a href="#快速启动">快速启动</a> · <a href="docs/development.md">开发说明</a> · <a href="xiaoming-mp/README.md">微信小程序</a> · <a href="sql/upgrade/README.md">数据库升级</a></p>
 </div>
 
 小明云面向制造业团队，将客户询价、销售报价、物料准备、工单执行、质量检验、仓储和财务核算放在同一套系统中。支持私有化部署、按岗位配置权限，以及接入企业选定的大模型。
+
+## 在线体验
+
+[打开工作台](https://cong565243270-lab.github.io/xiaoming-cloud/)，使用左侧菜单浏览购销、仓储、生产、财务和人事模块。手机上点击左上角菜单。可搜索页面、切换主题或调整布局。
+
+体验版复用 ERP 网页端，使用通用的办公物资和设备示例。客户、供应商、订单、报价及人员列表为空。所有查询均在浏览器内完成，不连接业务数据库或 AI 服务。请勿输入真实业务信息。
+
+![小明云 ERP 工作台](docs/brand/dashboard.png)
+
+在 `xiaoming-web` 下执行 `npm ci` 和 `npx vite build --config vite.demo.config.js` 可构建静态体验版。仅发布生成的 `dist-demo` 目录。普通的 `npm run build` 用于完整系统。
+
+## 完整系统
 
 ![小明云登录页](docs/brand/login.png)
 
