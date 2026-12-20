@@ -5,7 +5,10 @@ import { resolve } from 'node:path'
 import { pages } from './demo/menu.js'
 
 const output = resolve('dist-demo')
-const views = pages.map(p => '../views/' + p.component + '.vue')
+const views = pages.filter(p=>!p.component.startsWith('ai/')).map(p => '../views/' + p.component + '.vue')
+const demos = pages.filter(p=>p.component.startsWith('ai/')).map(p=>
+  "viewModules['../views/" + p.component + ".vue'] = () => import('../../demo/Assistant.vue')"
+).join('\n')
 const plugin = {
   name: 'xiaoming-readonly-demo',
   enforce: 'pre',
@@ -20,11 +23,15 @@ const plugin = {
     }
     if (id.endsWith('/src/router/index.js')) {
       return src.replaceAll('createWebHistory','createWebHashHistory')
-        .replace("import.meta.glob('../views/**/*.vue')", 'import.meta.glob(' + JSON.stringify(views) + ')')
+        .replace("import.meta.glob('../views/**/*.vue')", 'import.meta.glob(' + JSON.stringify(views) + ')\n' + demos)
         .replace(/const constantRoutes = \[[\s\S]*?(?=  \{\s+path: '\/',)/, 'const constantRoutes = [\n')
         .replace(/\{\s+path: 'profile',[\s\S]*?\},\s+(?=\{\s+path: 'messages')/, '')
         .replace(/constantRoutes\.push\([\s\S]*?(?=const router = createRouter)/, "export const SCREEN_SHARE_PATH = '/screen-share/'\n")
         .replace('const userStore = useUserStore()', "if (['/login','/im-login','/im-callback','/profile'].includes(to.path)) return '/dashboard'\n  const userStore = useUserStore()")
+    }
+    if (id.endsWith('/src/views/dashboard/index.vue')) {
+      return src.replace('<script setup>', "<script setup>\nimport AiEntry from '../../../demo/AiEntry.vue'")
+        .replace('<!-- 经营数据：', '<AiEntry />\n    <!-- 经营数据：')
     }
     if (id.endsWith('/src/layout/components/HeaderBar.vue')) {
       return src.replace(/<a-menu-item key="profile"[\s\S]*?<\/a-menu-item>/,'')

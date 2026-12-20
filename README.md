@@ -3,6 +3,7 @@
   <h1>小明云</h1>
   <p><strong>Xiaoming Cloud · 制造企业管理系统</strong></p>
   <p>小明云版本作者：丛小明</p>
+  <p><strong><a href="https://cong565243270-lab.github.io/xiaoming-cloud/#/ai/chat">直接体验 AI 问数 ↗</a></strong></p>
   <p><strong><a href="https://cong565243270-lab.github.io/xiaoming-cloud/">在线体验 ERP 工作台 ↗</a></strong>　免登录 · 只读模式</p>
   <p><a href="#快速启动">快速启动</a> · <a href="docs/development.md">开发说明</a> · <a href="xiaoming-mp/README.md">微信小程序</a> · <a href="sql/upgrade/README.md">数据库升级</a></p>
 </div>
@@ -10,6 +11,17 @@
 小明云面向制造业团队，将客户询价、销售报价、物料准备、工单执行、质量检验、仓储和财务核算放在同一套系统中。支持私有化部署、按岗位配置权限，以及接入企业选定的大模型。
 
 ## 在线体验
+
+首页的 **AI 智能助手** 提供四项免登录体验。可使用默认示例，也可修改参数，核对计算结果。
+
+| 入口 | 体验方法 |
+| --- | --- |
+| [AI 问数](https://cong565243270-lab.github.io/xiaoming-cloud/#/ai/chat) | 问“哪些物料需要补货？”，追问“改成 20 呢？”，查看各物料的缺口。 |
+| [智能录入](https://cong565243270-lab.github.io/xiaoming-cloud/#/ai/extract) | 将模拟领用文字提取为草稿，修改数量并检查库存。 |
+| [数据整理](https://cong565243270-lab.github.io/xiaoming-cloud/#/ai/cleanse) | 归并同义名称和编码，找出需要人工确认的项目。 |
+| [智能报告](https://cong565243270-lab.github.io/xiaoming-cloud/#/ai/report) | 按仓库和库存线生成补货建议及设备运行简报。 |
+
+公开体验使用浏览器本地训练的轻量中文意图分类器（TF-IDF 与多项逻辑回归），结合条件解析和确定性计算，仅覆盖示例场景。录入采用文本识别规则，整理采用示例词典，报告基于台账计算及模板。在线版不调用云端大模型，不处理上传文件，不写入业务系统。模型只使用内置样本训练。运行 `node --test demo/engine.test.js` 可在 `xiaoming-web` 目录验证示例。
 
 [打开工作台](https://cong565243270-lab.github.io/xiaoming-cloud/)，使用左侧菜单浏览购销、仓储、生产、财务和人事模块。手机上点击左上角菜单。可搜索页面、切换主题或调整布局。
 

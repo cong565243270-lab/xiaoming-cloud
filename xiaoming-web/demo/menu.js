@@ -1,5 +1,8 @@
 // 公共工作台只加载清单中的 ERP 页面。
 const catalog = [
+  ['ai','AI 智能助手','RobotOutlined',[
+    ['chat','AI 问数'],['extract','智能录入'],['cleanse','数据整理'],['report','智能报告']
+  ]],
   ['scm','购销管理','ShoppingCartOutlined',[
     ['customer','客户管理'],['supplier','供应商管理'],['quotation','销售报价'],['sales','销售订单'],['purchase','采购订单']
   ]],

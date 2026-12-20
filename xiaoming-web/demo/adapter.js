@@ -31,6 +31,7 @@ const records={
   '/wms/warehouse':warehouses,'/wms/material':stock,'/mes/work-center':centers,
   '/mes/equipment':devices
 }
+export { stock, devices, warehouses }
 function matches(rows,p){
   return rows.filter(r=>['warehouseId','materialId','workCenterId','category','type','status','read'].every(k=>
     p[k]==null||p[k]===''||String(r[k])===String(p[k])) &&
