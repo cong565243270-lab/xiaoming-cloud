@@ -6,6 +6,8 @@
 
 ## 已修改或替换的文件
 
+- 在线工作台增加 AI 问数、文本录入、物料整理和运营简报，演示代码与测试位于 `xiaoming-web/demo/`，仅在静态演示构建中加载。
+
 - 增加通用只读工作台，复用网页端页面，使用独立的静态构建配置和演示数据。源文件位于 `xiaoming-web/demo/` 和 `xiaoming-web/vite.demo.config.js`，工作台截图位于 `docs/brand/dashboard.png`。
 
 - `.dockerignore`
