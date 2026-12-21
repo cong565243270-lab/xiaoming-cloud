@@ -54,8 +54,12 @@ jobs:
       - run: npm ci
       - name: 多语言与枚举检查
         run: npm run i18n:check
+      - name: 演示版逻辑回归测试
+        run: node --test demo/engine.test.js
       - name: 构建
         run: npm run build
+      - name: 构建只读演示版
+        run: npm exec -- vite build --config vite.demo.config.js
 
   miniapp:
     name: 微信小程序

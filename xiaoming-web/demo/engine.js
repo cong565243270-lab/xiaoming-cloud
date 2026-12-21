@@ -22,28 +22,48 @@ const number=s=>{
 }
 const digits='[0-9零一二三四五六七八九十两]+'
 const amountRe=new RegExp('('+digits+')(个|台|支|本|把|件|只|套|盒|张|箱|包)?','g')
+const issueAction='领用|领取|申请|需要|领料|申领|领走|取用|领了'
+const issuePrefix=new RegExp('^.*?(?:'+issueAction+')[:：]?')
+const explicitIssue=new RegExp('^(?:但是?|而是|改为|另外?|再|接着|然后|并|请|先|还)*(?:'+issueAction+')')
+const withheldIssue=/(?:^|请|先|暂)别|没有必要|没必要|免领|不要|请勿|勿|切勿|无需|不用|不必|无须|禁止|取消|撤销|暂缓|暂停|推迟|停止|延后|不(?:再|得|能|可|应|想|允许|建议|需要|计划|打算|申请|领|申领|取用|予)|(?:暂|先|尚|仍|还|并|均|都)不|未(?:领|申领|领取|申请)/
 export function extract(text){
-  const parts=text.normalize('NFKC').toLowerCase().replace(/\s*(?:以及|还有|和|及|并且)\s*/g,'、').split(/[，,、。;；\n+]+/).filter(s=>s.trim())
-  const rows=[],warnings=[]
-  for(const part of parts){
-    const line=part.replace(/\s+/g,'').replace(/^(?:.*?(?:领用|领取|申请|需要|领料|申领|领走|取用|领了))[:：]?/,'')
-    const found=names.find(([key])=>line.includes(key))
-    if(!found){warnings.push('未匹配物料：'+part.trim());continue}
-    const [key,r]=found
-    const residual=line.replace(key,'')
-    const tokens=[...residual.matchAll(amountRe)]
-    const n=tokens.length===1?number(tokens[0][1]):NaN
-    if(!Number.isInteger(n)||n<1||n>9999||/[.-]/.test(residual)||names.some(([k])=>residual.includes(k))){
-      warnings.push(r.name+' 的数量或品名不明确，请分行填写 1 至 9999 的正整数。');continue
+  const clauses=text.normalize('NFKC').toLowerCase().split(/[。；;\n！!?？]+/)
+  const rows=[],warnings=[],withheld=new Set()
+  for(const clause of clauses){
+    let skipList=false
+    const parts=clause.replace(/\s*(?:以及|还有|和|及|并且)\s*/g,'、').split(/[，,、+]/).filter(s=>s.trim())
+    for(const part of parts){
+      const raw=part.replace(/\s+/g,'')
+      // Inspect modifiers before dropping the action prefix, and carry them through bare list items.
+      if(withheldIssue.test(raw))skipList=true
+      else if(explicitIssue.test(raw))skipList=false
+      if(skipList){
+        for(const [key,item] of names)if(raw.includes(key))withheld.add(item.id)
+        warnings.push('未录入（否定、取消或暂缓领用）：'+part.trim())
+        continue
+      }
+      const line=raw.replace(issuePrefix,'')
+      const found=names.find(([key])=>line.includes(key))
+      if(!found){warnings.push('未匹配物料：'+part.trim());continue}
+      const [key,r]=found
+      const residual=line.replace(key,'')
+      const tokens=[...residual.matchAll(amountRe)]
+      const n=tokens.length===1?number(tokens[0][1]):NaN
+      if(!Number.isInteger(n)||n<1||n>9999||/[.-]/.test(residual)||names.some(([k])=>residual.includes(k))){
+        warnings.push(r.name+' 的数量或品名不明确，请分行填写 1 至 9999 的正整数。');continue
+      }
+      if(tokens[0][2]&&tokens[0][2]!==r.unit&&tokens[0][2]!=='件'&&!(r.name==='无线鼠标'&&tokens[0][2]==='只')){
+        warnings.push(r.name+' 的库存单位为“'+r.unit+'”，请核对单位。');continue
+      }
+      const repeat=rows.find(x=>x.id===r.id)
+      if(repeat)repeat.take+=n
+      else rows.push({...r,take:n})
     }
-    if(tokens[0][2]&&tokens[0][2]!==r.unit&&tokens[0][2]!=='件'&&!(r.name==='无线鼠标'&&tokens[0][2]==='只')){
-      warnings.push(r.name+' 的库存单位为“'+r.unit+'”，请核对单位。');continue
-    }
-    const repeat=rows.find(x=>x.id===r.id)
-    if(repeat)repeat.take+=n
-    else rows.push({...r,take:n})
   }
-  return {rows,warnings}
+  for(const row of rows){
+    if(withheld.has(row.id))warnings.push(row.name+' 同时出现正向和否定或暂缓指令，未录入，请复核。')
+  }
+  return {rows:rows.filter(row=>!withheld.has(row.id)),warnings}
 }
 export function clean(text){
   const groups=new Map()

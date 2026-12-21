@@ -39,3 +39,38 @@ test('同物料合并，缺失数量、负数及异常单位需复核',()=>{
   assert.equal(takeTool().source,'文件夹')
   assert.equal(takeTool(),null)
 })
+
+test('否定领用不会生成正向草稿，并保留复核提示',()=>{
+  assert.deepEqual(extract('领用两个鼠标').rows.map(r=>[r.name,r.take]),[['无线鼠标',2]])
+  for(const input of [
+    '不要领用两个鼠标','暂不领用两个鼠标','请勿领用两个鼠标',
+    '不领用两个鼠标','不需要领取两个鼠标','两个鼠标不要领用',
+    '取消领用两个鼠标','领用两个鼠标暂缓','先别领用两个鼠标','没必要领用两个鼠标',
+  ]){
+    const {rows,warnings}=extract(input)
+    assert.deepEqual(rows,[],input)
+    assert.ok(warnings.some(w=>w.includes('未录入')&&w.includes(input)),input)
+  }
+})
+
+test('否定修饰并列物料，但不影响明确独立的正向领用',()=>{
+  for(const input of [
+    '不要领用两个鼠标；领用三个键盘',
+    '不要领用两个鼠标，以及两支白板笔，领用三个键盘',
+    '不要领用两个鼠标和两支白板笔；三个键盘',
+    '领用三个键盘，但是不要领用两个鼠标',
+  ]){
+    const {rows,warnings}=extract(input)
+    assert.deepEqual(rows.map(r=>[r.name,r.take]),[['键盘',3]],input)
+    assert.ok(warnings.length>0,input)
+  }
+  assert.deepEqual(extract('不要领用两个鼠标、三个键盘').rows,[])
+})
+
+test('同一物料同时出现正向请求和否定时，不合并为可用草稿',()=>{
+  for(const input of ['领用两个鼠标；取消领用两个鼠标','不要领用两个鼠标；领用三个鼠标']){
+    const {rows,warnings}=extract(input)
+    assert.deepEqual(rows,[],input)
+    assert.ok(warnings.some(w=>w.includes('同时')),input)
+  }
+})
